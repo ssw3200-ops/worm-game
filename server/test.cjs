@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {Arena,MAX,RADIUS,WORLD,geometry}=require('./arena.cjs');
+const a=new Arena('PUBLIC_TEST'),b=new Arena('ABC123');
+let p=a.join('p','도깨비',3),q=a.join('q','해골',4);
+assert.equal(a.humans(),2);assert.equal(a.worms.size,32);assert.equal(b.humans(),0);assert.equal(a.join('p','duplicate',0),null);
+assert.equal(a.input('p',{angle:Infinity,boost:true}),false);assert.equal(a.input('p',{angle:0,boost:true,score:999999}),true);assert.equal(p.score,10);
+p.growth=30;geometry(p);p.inv=2;q.inv=2;
+for(let i=0;i<15;i++)a.tick();
+assert(p.growth<30);assert(a.snapshot('p').worms.some(s=>s.id==='p'));assert.equal(a.snapshot('p').humans,2);
+p.x=WORLD/2+RADIUS-1;p.y=WORLD/2;p.a=p.target=0;p.inv=0;a.tick();
+assert(!a.worms.has('p'));assert(a.events.some(e=>e.id==='p'&&e.reason==='wall'));
+assert.equal(a.humans(),1);a.leave('q');assert.equal(a.humans(),0);
+for(let i=0;i<MAX;i++)assert(b.join('client'+i,'friend',i%12));
+assert.equal(b.join('extra','extra',0),null);assert.equal(b.worms.size,32);
+console.log('Arena simulation, isolation, validation, boosting, death and capacity passed');
