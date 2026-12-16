@@ -14,8 +14,8 @@ function segmentDistance2(x,y,ax,ay,bx,by){let dx=bx-ax,dy=by-ay,t=clamp(((x-ax)
 function headContact(s,p){let ox=s.prevX??s.x,oy=s.prevY??s.y,oa=s.prevA??s.a,dx=Math.cos(s.a),dy=Math.sin(s.a),odx=Math.cos(oa),ody=Math.sin(oa),lead=s.r*.38;
  // The dangerous part is the forward face, not the entire circular head.
  // A side or rear impact is only lethal to the worm whose nose reaches it.
- let forward=Math.max((p.x-s.x)*dx+(p.y-s.y)*dy,(p.x-ox)*odx+(p.y-oy)*ody);
- if(forward<s.r*.16)return null;
+ let front=(p.x-s.x)*dx+(p.y-s.y)*dy,previousFront=(p.x-ox)*odx+(p.y-oy)*ody,cone=p.head?.48:.34;
+ if(front<Math.max(s.r*.16,cone*Math.hypot(p.x-s.x,p.y-s.y))&&previousFront<Math.max(s.r*.16,cone*Math.hypot(p.x-ox,p.y-oy)))return null;
  let radius=s.r*.56+p.r*(p.head?.92:.89),d2=segmentDistance2(p.x,p.y,ox+odx*lead,oy+ody*lead,s.x+dx*lead,s.y+dy*lead);
  return d2<=radius*radius?d2/(radius*radius):null
 }

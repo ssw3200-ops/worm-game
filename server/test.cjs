@@ -21,6 +21,7 @@ function hits(...worms){return findContactDeaths(worms,body)}
 let defender=demo('defender',2600,2600,0,16),attacker=demo('attacker',2540,2585,Math.PI/2);
 let death=hits(defender,attacker);assert.equal(death.size,1);assert.equal(death.get(attacker).killer,defender);assert.equal(death.get(attacker).reason,'body');
 attacker=demo('side-head',2600,2584,Math.PI/2);death=hits(defender,attacker);assert.equal(death.size,1);assert(death.has(attacker));assert(!death.has(defender));
+defender.prevX=2596;attacker=demo('moving-side',2600,2588,Math.PI/2);death=hits(defender,attacker);assert(death.has(attacker)&&!death.has(defender),'side impact on a moving head is one-way');defender.prevX=2600;
 attacker=demo('head-on',2618,2600,Math.PI);death=hits(defender,attacker);assert(death.has(attacker)&&death.has(defender));
 attacker=demo('parallel',2600,2618,0);assert.equal(hits(defender,attacker).size,0);
 attacker=demo('swept',2540,2611,Math.PI/2);attacker.prevY=2587;assert(hits(defender,attacker).has(attacker),'swept nose catches a fast crossing');
