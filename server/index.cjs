@@ -1,14 +1,14 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
-const {Arena,MAX}=require('./arena.cjs');
+const {Arena,MAX,RULES_VERSION}=require('./arena.cjs');
 const {performance}=require('node:perf_hooks');
 const rooms=new Map(),clients=new Map(),MAX_ROOMS=4,MAX_CONNECTIONS=40;
 const port=Number(process.env.PORT)||3000;
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
- if(u.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,online:[...rooms.values()].reduce((n,r)=>n+r.humans(),0),rooms:rooms.size,capacity:MAX}))}
+ if(u.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,rules:RULES_VERSION,online:[...rooms.values()].reduce((n,r)=>n+r.humans(),0),rooms:rooms.size,capacity:MAX}))}
  if(u.pathname==='/'||u.pathname==='/index.html'||u.pathname==='/worm-game/'||u.pathname==='/worm-game'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(path.join(root,'index.html')).pipe(res)}
  if(u.pathname==='/online-config.js'||u.pathname==='/worm-game/online-config.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache'});return res.end('window.JELLYWORM_SERVER=location.origin;')}
  res.writeHead(404);res.end('Not found')

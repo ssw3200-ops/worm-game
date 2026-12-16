@@ -12,7 +12,7 @@ function el(){return {hidden:false,textContent:'',value:'',style:{},classList:{a
 const elements=new Map(),doc={getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},createElement:()=>el(),querySelector:()=>el(),querySelectorAll:()=>[],addEventListener(){}};
 const sandbox={document:doc,performance:{now:()=>time},localStorage:{getItem:()=>null,setItem(){}},addEventListener(){},requestAnimationFrame(){},clearInterval(){},clearTimeout(){},setInterval(){},setTimeout(){},location:{href:'http://localhost/',search:''},URL,URLSearchParams,console,fetch:async()=>({ok:true,json:async()=>({ok:true,online:2})}),AbortSignal,AbortController,matchMedia:()=>({matches:false})};
 sandbox.window=sandbox;vm.createContext(sandbox);
-vm.runInContext(script.replace('home();checkOnline();','window.probe={net,applySnapshot,updateOnline,start,home,update,keys,get player(){return player},get bots(){return bots},get mode(){return mode},bodyPoints};home();checkOnline();'),sandbox);
+vm.runInContext(script.replace('home();checkOnline();','window.probe={net,applySnapshot,updateOnline,start,home,update,keys,get player(){return player},get bots(){return bots},get mode(){return mode},bodyPoints,findContactDeaths,geometry,growthLevel,levelStart,dropPlan,foodRadius};home();checkOnline();'),sandbox);
 const c=sandbox.probe;
 function runOnline(packetFrames,legacy,forceGap,bursty=false){
  c.home();time=0;queue=[];inputQueue=[];outputs=[];
@@ -59,3 +59,10 @@ function runOnline(packetFrames,legacy,forceGap,bursty=false){
 }
 runOnline(4,false,true);runOnline(8,false,true);runOnline(8,true,true);runOnline(12,false,true,true);
 c.home();c.start();c.keys.add('ArrowRight');for(let i=0;i<20;i++)c.update(DT);assert.equal(c.mode,'play');assert(!c.net.active);assert(c.player.trail.length>=180);console.log('Solo mode regression passed');
+
+// Shared solo/server rule parity must remain exact.
+const rules=require('./arena.cjs');
+for(let g of [0,12,29,30,67,68,150,400,1000]){let x={growth:g,maxLevel:1},y={growth:g,maxLevel:1};c.geometry(x);rules.geometry(y);assert.deepEqual(JSON.parse(JSON.stringify(x)),y);assert.deepEqual(Array.from(c.dropPlan(x)),rules.dropPlan(y));assert.equal(c.growthLevel(g),rules.growthLevel(g))}
+let make=(id,x,y,a,n)=>({id,x,y,a,n,r:10,inv:0,trail:Array.from({length:180},(_,i)=>({x:x-Math.cos(a)*i*5,y:y-Math.sin(a)*i*5}))});
+let def=make('def',2600,2600,0,16),hit=make('hit',2540,2585,Math.PI/2,8),dead=c.findContactDeaths([def,hit],c.bodyPoints);
+assert.equal(dead.size,1);assert.equal(dead.get(hit).killer,def);assert(!dead.has(def));console.log('Solo collision and shared growth/drop rule parity passed');
