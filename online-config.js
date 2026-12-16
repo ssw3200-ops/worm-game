@@ -1,2 +1,1 @@
-// Set the deployed HTTPS Render origin here after provisioning.
-window.JELLYWORM_SERVER = '';
+window.JELLYWORM_SERVER = 'https://seailab-worm-online.onrender.com';
