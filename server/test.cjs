@@ -7,7 +7,7 @@ assert.equal(a.humans(),2);assert.equal(a.worms.size,32);assert.equal(b.humans()
 assert.equal(a.input('p',{angle:Infinity,boost:true}),false);assert.equal(a.input('p',{angle:0,boost:true,score:999999}),true);assert.equal(p.score,10);
 p.growth=30;geometry(p);p.inv=2;q.inv=2;p.x=WORLD/2;p.y=WORLD/2;p.a=p.target=0;
 for(let i=0;i<15;i++)a.advance(p);
-assert.equal(p.growth,29);a.input('p',{angle:0,boost:false,seq:42});assert.equal(a.snapshot('p').ack,42);let compact=a.snapshot('p',{food:false,ranks:false});assert(!('food' in compact));assert(!('ranks' in compact));assert(a.snapshot('p').worms.some(s=>s.id==='p'));assert.equal(a.snapshot('p').humans,2);
+assert.equal(p.growth,29);q.x=p.x+300;q.y=p.y;a.input('p',{angle:0,boost:false,seq:42});assert.equal(a.snapshot('p').ack,42);let compact=a.snapshot('p',{food:false,ranks:false});assert(!('food' in compact));assert(!('ranks' in compact));assert(a.snapshot('p').worms.some(s=>s.id==='p'));assert.equal(a.snapshot('p').humans,2);assert.equal(a.snapshot('p').worms.find(s=>s.id==='p').target,0);assert.strictEqual(a.snapshot('p').worms.find(s=>s.id==='p'),a.snapshot('q').worms.find(s=>s.id==='p'));let cached=a.snapshotCache;a.tick();assert.notEqual(a.snapshotCache,cached);
 p.x=WORLD/2+RADIUS-1;p.y=WORLD/2;p.a=p.target=0;p.inv=0;a.tick();
 assert(!a.worms.has('p'));assert(a.events.some(e=>e.id==='p'&&e.reason==='wall'));
 assert.equal(a.humans(),1);a.leave('q');assert.equal(a.humans(),0);

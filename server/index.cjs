@@ -2,6 +2,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const {Arena,MAX}=require('./arena.cjs');
+const {performance}=require('node:perf_hooks');
 const rooms=new Map(),clients=new Map(),MAX_ROOMS=4,MAX_CONNECTIONS=40;
 const port=Number(process.env.PORT)||3000;
 const root=path.resolve(__dirname,'..');
@@ -22,7 +23,9 @@ wss.on('connection',ws=>{let c={id:crypto.randomUUID(),arena:null,alive:true,rat
  if(m.type==='join'&&!c.joined){let a;if(m.mode==='create'){a=createRoom(randomCode())}else if(m.mode==='friend'){let code=String(m.room||'').toUpperCase();if(!/^[A-F0-9]{6}$/.test(code)||!rooms.has(code)){send(ws,{type:'error',message:'존재하지 않는 방이에요.'});return}a=rooms.get(code)}else{a=[...rooms.values()].find(r=>r.code.startsWith('PUBLIC')&&r.humans()<MAX)||createRoom('PUBLIC'+randomCode())}if(!a||a.humans()>=MAX){send(ws,{type:'error',message:'경기장이 가득 찼어요. 잠시 후 다시 시도해 주세요.'});return}let s=a.join(c.id,m.name,m.skin);if(!s)return;c.arena=a;c.joined=true;c.v2=m.protocol===2;send(ws,{type:'joined',id:c.id,room:a.code,private:!a.code.startsWith('PUBLIC')});send(ws,a.snapshot(c.id));return}
  if(m.type==='input'&&c.arena)c.arena.input(c.id,m);if(m.type==='ping'&&Number.isFinite(m.t))send(ws,{type:'pong',t:m.t});
  });setTimeout(()=>{if(!c.joined&&ws.readyState===WebSocket.OPEN)ws.close(1008,'join timeout')},15000)});
-let ticks=0;
-setInterval(()=>{for(let [code,a] of rooms){if(!a.humans()){if(Date.now()-a.lastUse>60000)rooms.delete(code);continue}a.lastUse=Date.now();a.tick();for(let e of a.events.splice(0)){for(let [ws,c] of clients){if(c.id===e.id&&c.arena===a){send(ws,e);c.arena=null;break}}}if(ticks%2===0){for(let [ws,c] of clients){if(c.arena!==a||(!c.v2&&ticks%4!==0)||ws.bufferedAmount>64000)continue;let n=++c.snapCount,s=a.snapshot(c.id,c.v2?{food:n%3===0,ranks:n%5===0}:{});if(s)send(ws,s)}}}ticks++},1000/30);
+const TICK_MS=1000/30;let ticks=0,nextTick=performance.now()+TICK_MS;
+setInterval(()=>{let now=performance.now();if(now+2<nextTick)return;let steps=Math.min(2,Math.max(1,Math.floor((now-nextTick)/TICK_MS)+1));nextTick+=steps*TICK_MS;if(now-nextTick>TICK_MS*2)nextTick=now+TICK_MS;
+let snapshotDue=Math.floor((ticks+steps)/2)>Math.floor(ticks/2),legacyDue=Math.floor((ticks+steps)/4)>Math.floor(ticks/4);ticks+=steps;
+for(let [code,a] of rooms){if(!a.humans()){if(Date.now()-a.lastUse>60000)rooms.delete(code);continue}a.lastUse=Date.now();for(let i=0;i<steps;i++)a.tick();for(let e of a.events.splice(0)){for(let [ws,c] of clients){if(c.id===e.id&&c.arena===a){send(ws,e);c.arena=null;break}}}if(snapshotDue){for(let [ws,c] of clients){if(c.arena!==a||(!c.v2&&!legacyDue)||ws.bufferedAmount>32000)continue;let n=++c.snapCount,s=a.snapshot(c.id,c.v2?{food:n%3===0,ranks:n%5===0}:{});if(s)send(ws,s)}}}},TICK_MS);
 setInterval(()=>{for(let [ws,c] of clients){if(!c.alive){ws.terminate();continue}c.alive=false;ws.ping()}},30000);
 server.listen(port,'0.0.0.0',()=>console.log('Jellyworm multiplayer v2 listening on '+port));
